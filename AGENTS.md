@@ -8,7 +8,7 @@ Run every tool as `uv run python -m <tool>`, as CI and the pre-commit hooks do.
 - Check: `uv run python -m pre_commit run --all-files`
 - Test: `uv run python -m pytest` (offline)
 - Run: `uv run python -m streamlit run src/dashboard/app.py`. Screenshots: `scripts/screenshot.py` (usage in its docstring).
-- dbt (reads and writes R2): `uv run python -m dbt.cli.main build --project-dir dbt --profiles-dir dbt`
+- Rebuild the marts on R2 (ingest, then audit and publish): `uv run python -m src.etl.pipeline --build`
 - Query R2 (read-only): `uv run python -m src.etl.query "SELECT ... FROM shares"`; the views are listed in `src/etl/query.py`.
 
 ## Hard Constraints

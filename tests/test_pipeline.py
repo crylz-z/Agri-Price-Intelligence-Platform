@@ -76,3 +76,30 @@ def test_no_snapshot_is_never_stale(tmp_path):
 def test_marts_match_the_dbt_models():
     models = Path(pipeline.DBT_DIR, "models", "marts").glob("*.sql")
     assert sorted(p.stem for p in models) == list(pipeline.MARTS)
+
+
+class FakeRunner:
+    """Stands in for dbtRunner: the audit result is set per test."""
+
+    def __init__(self, audit_ok: bool):
+        self.audit_ok, self.calls = audit_ok, []
+
+    def invoke(self, args):
+        self.calls.append((args, os.environ.get(pipeline.DB_PATH_ENV)))
+        publishing = "--select" in args
+        return type("Result", (), {"success": publishing or self.audit_ok})()
+
+
+@pytest.mark.parametrize("audit_ok", [True, False])
+def test_marts_are_written_only_after_every_test_passes(monkeypatch, audit_ok):
+    runner = FakeRunner(audit_ok)
+    monkeypatch.setattr(pipeline, "dbtRunner", lambda: runner)
+    assert pipeline.build() is audit_ok
+    audit_args, audit_db = runner.calls[0]
+    assert audit_args[audit_args.index("--exclude") + 1] == pipeline.MARTS_PATH
+    assert len(runner.calls) == (2 if audit_ok else 1)
+    if audit_ok:
+        publish_args, publish_db = runner.calls[1]
+        assert publish_args[publish_args.index("--select") + 1] == pipeline.MARTS_PATH
+        assert publish_db == audit_db is not None
+    assert pipeline.DB_PATH_ENV not in os.environ
