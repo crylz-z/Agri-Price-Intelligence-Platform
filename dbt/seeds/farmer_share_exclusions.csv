@@ -5,3 +5,5 @@ geo_code,staple,month,reason
 000000000,Pechay,2026-01-01,"PSA national farmgate ₱9.58 sits far from most regions' ₱30-75 that month and from Dec 2025's ₱59 (checked 2026-11-21): likely a PSA error"
 000000000,Pechay,2026-02-01,"PSA national farmgate ₱15.10 sits far from most regions' ₱30-75 that month and from Dec 2025's ₱59 (checked 2026-11-21): likely a PSA error"
 000000000,Pechay,2026-03-01,"PSA national farmgate ₱83.00 sits far from most regions' ₱30-75 that month and from Dec 2025's ₱59 (checked 2026-11-21): likely a PSA error"
+040000000,Carrot,2026-01-01,"PSA farmgate ₱300.00 in Jan and Feb 2026 (its one earlier carrot month, Jul 2024, was ₱53), about 3x its wholesale (₱102) and retail (₱118) (checked 2026-12-01): likely a PSA placeholder"
+040000000,Carrot,2026-02-01,"PSA farmgate ₱300.00 in Jan and Feb 2026 (its one earlier carrot month, Jul 2024, was ₱53), about 3x its wholesale (₱98) and retail (₱106) (checked 2026-12-01): likely a PSA placeholder"
