@@ -132,3 +132,9 @@ Chosen 2026-11-22, reversing ADR 14's drop of seasonality, because a shopper who
 - **Not `farmer_share_monthly`:** it drops months without a farm price (red onion has 6 to 10 a year there); the store price, from `int_staple_prices`, runs every month.
 - **Not amber:** this is the season, not the middle (ADR 21), so a high month never reads as "suspicious".
 - **Not a cheapest-month calendar:** the sentence carries the cheap and dear months, so one chart does both.
+
+## 28. dbt runs as write-audit-publish: every test passes before any mart is written
+Chosen 2026-12-01, after the 2026-11-28 run: `assert_farmgate_spot_checks` failed on a PSA revision, yet all six marts were written to R2 and the next runs went green. In one `dbt build`, a failed test skips only models downstream of every node it refs, and 18 of the blocking tests also ref a seed the marts don't use, so they held back fewer than all marts (the two spot checks held back none). `pipeline.build` now runs `dbt build --exclude path:models/marts` into a scratch DuckDB file, then `dbt build --select path:models/marts` only if that passed. A failed test leaves every mart on R2 as it was, and `pipeline.stale` retries daily until it is fixed.
+- **Not `-- depends_on:` lines tying each mart to every tested seed:** a hand-kept list that a new test silently escapes.
+- **Not `--fail-fast`:** dbt may already have written a mart before the failing test runs.
+- Cost: a failure in one source (say farmgate) also freezes the marts built from the others until it is fixed, and the audit tables sit on the runner's disk for the run.

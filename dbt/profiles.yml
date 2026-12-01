@@ -3,7 +3,8 @@ apip:
   outputs:
     lake:
       type: duckdb
-      path: ":memory:"
+      # pipeline.build points this at a scratch file shared by its two dbt calls.
+      path: "{{ env_var('APIP_DUCKDB_PATH', ':memory:') }}"
       threads: 1
       settings:
         TimeZone: Asia/Manila

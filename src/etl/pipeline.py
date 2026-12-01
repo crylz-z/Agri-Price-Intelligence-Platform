@@ -3,11 +3,15 @@
     uv run python -m src.etl.pipeline           # dbt runs if ingest wrote or a mart is stale
     uv run python -m src.etl.pipeline --build   # always run dbt (e.g. after a fix)
 
-A failed dbt test skips the mart, so R2 keeps the last good one; the run exits 1.
-The next run finds that mart older than the newest snapshot and builds again.
+dbt runs as write-audit-publish: a failed test leaves every mart on R2 as it was and
+the run exits 1. The next run finds the marts older than the newest snapshot and
+builds again.
 """
 
+import os
 import sys
+import tempfile
+from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
@@ -22,6 +26,8 @@ from src.etl import ingest
 logger = get_logger(__name__)
 
 DBT_DIR = str(Path(__file__).parents[2] / "dbt")
+DB_PATH_ENV = "APIP_DUCKDB_PATH"  # read by dbt/profiles.yml
+MARTS_PATH = "path:models/marts"
 # The models in dbt/models/marts/; a pytest checks the two match.
 MARTS = (
     "change_only_monthly",
@@ -33,9 +39,25 @@ MARTS = (
 )
 
 
-def build() -> bool:
-    args = ["build", "--project-dir", DBT_DIR, "--profiles-dir", DBT_DIR]
-    return bool(dbtRunner().invoke(args).success)
+def build(extra: Sequence[str] = ()) -> bool:
+    """Build and test everything but the marts, then write the marts only if all passed.
+
+    dbt skips a model after a failed test only when the model descends from every
+    node the test refs, so a test that also refs a seed the marts don't use (the
+    spot checks) never held a mart back. The audit tables live in a scratch DuckDB
+    file so the publish invocation can read them.
+    """
+    args = ["--project-dir", DBT_DIR, "--profiles-dir", DBT_DIR, *extra]
+    runner = dbtRunner()
+    with tempfile.TemporaryDirectory() as scratch:
+        os.environ[DB_PATH_ENV] = str(Path(scratch) / "audit.duckdb")
+        try:
+            if not runner.invoke(["build", *args, "--exclude", MARTS_PATH]).success:
+                logger.error("A dbt test failed; no mart was written.")
+                return False
+            return bool(runner.invoke(["build", *args, "--select", MARTS_PATH]).success)
+        finally:
+            del os.environ[DB_PATH_ENV]
 
 
 def stale(fs: AbstractFileSystem, root: str, newest_snapshot: datetime | None) -> bool:
@@ -68,7 +90,7 @@ def main() -> None:
     logger.info("Ingest finished.", snapshots_written=len(result.written))
     is_stale = not (result.written or force) and stale(fs, root, result.newest_kept)
     if not run(result.written, force=force, is_stale=is_stale):
-        logger.error("dbt build failed; the mart on R2 was not replaced.")
+        logger.error("dbt build failed.")
         sys.exit(1)
 
 
