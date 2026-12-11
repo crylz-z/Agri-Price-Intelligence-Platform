@@ -21,7 +21,7 @@ from fsspec import AbstractFileSystem
 
 from src.core import storage
 from src.core.logger import get_logger
-from src.etl import ingest
+from src.etl import ingest, spot_checks
 
 logger = get_logger(__name__)
 
@@ -87,7 +87,12 @@ def main() -> None:
     force = "--build" in sys.argv[1:]
     with ingest.make_session() as session:
         result = ingest.run(session, fs, root)
-    logger.info("Ingest finished.", snapshots_written=len(result.written))
+        spots = spot_checks.run(session, fs, root, result.tables)
+    logger.info(
+        "Ingest finished.",
+        snapshots_written=len(result.written),
+        spot_checks_written=len(spots),
+    )
     is_stale = not (result.written or force) and stale(fs, root, result.newest_kept)
     if not run(result.written, force=force, is_stale=is_stale):
         logger.error("dbt build failed.")

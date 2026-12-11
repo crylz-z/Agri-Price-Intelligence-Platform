@@ -45,7 +45,7 @@ Every headline number comes from a tested dbt model published as a small Parquet
 - **Not pandas in Streamlit:** the logic would be untested and recomputed on every visitor's session.
 
 ## 11. Story numbers are checked against PSA, not only against our own code
-dbt tests recompute the farmer's share, the verdicts and the pass-through by a separate path, and the `psa_spot_checks` seed holds prices fetched from OpenSTAT's JSON API outside the pipeline; any mismatch blocks the marts. pytest checks the dashboard's headline helpers against a fixture with hand-worked answers. Shape tests alone pass when a join or unit is wrong everywhere.
+dbt tests recompute the farmer's share, the verdicts and the pass-through by a separate path, and `assert_spot_checks` compares a few prices with OpenSTAT's JSON API for the same release (ADR 29); any mismatch blocks the marts. pytest checks the dashboard's headline helpers against a fixture with hand-worked answers. Shape tests alone pass when a join or unit is wrong everywhere.
 - **Not shape tests only:** unique keys and positive prices can't catch a wrong commodity mapping or a doubled quantity.
 
 ## 14. The story is a case file: who takes the pesos between farm and store
@@ -138,3 +138,10 @@ Chosen 2026-12-01, after the 2026-11-28 run: `assert_farmgate_spot_checks` faile
 - **Not `-- depends_on:` lines tying each mart to every tested seed:** a hand-kept list that a new test silently escapes.
 - **Not `--fail-fast`:** dbt may already have written a mart before the failing test runs.
 - Cost: a failure in one source (say farmgate) also freezes the marts built from the others until it is fixed, and the audit tables sit on the runner's disk for the run.
+
+## 29. Spot checks compare each release with OpenSTAT's JSON for that same release
+Chosen 2026-12-11, after the scheduled run failed daily from 2026-12-05 to 2026-12-11: PSA's 2026-12-04 release revised three September 2026 retail prices (pork kasim 321.34 → 321.33, beef 376.21 → 376.22, NCR galunggong 307.69 → 308.69), so the hand-typed `psa_spot_checks` seed went stale, as the farmgate one had on 2026-11-27. With write-audit-publish (ADR 28), each stale price froze every mart until someone edited the seed. Now `seeds/spot_checks.csv` names only the cells; at ingest, `src/etl/spot_checks.py` reads them from OpenSTAT's JSON API into `spot/table=<id>/updated=<ts>.csv`, written once per release, and `assert_spot_checks` compares them with the newest snapshot. JSON and CSV take separate paths, so a CSV parsing bug still fails the test; both come from one release, so a revision passes.
+- **Not a tolerance:** galunggong moved ₱1.00; a tolerance that wide hides real bugs.
+- **Not old months only:** PSA revising old months less often is an assumption, not a guarantee.
+- **Not fetching JSON at build time:** a PSA release between ingest and build would compare two releases.
+- Cost: 2 OpenSTAT requests per checked table per release and 1 HEAD per checked table per run (15 tables, about 450 Class B a month), 1 R2 list per build, and a few hundred bytes of storage per release. The old retail check read `int_retail_prices`; this one reads staging, so the PSGC mapping rests on `assert_every_geolocation_present`.
