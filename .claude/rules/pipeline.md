@@ -43,7 +43,7 @@ paths:
 - `lake_root` var overrides `s3://$S3_BUCKET_NAME` for a local build; DuckDB won't create the local `mart/` folder.
 
 ## Known limits
-- A failed `dbt build` is retried on every later run until each mart is newer than the newest snapshot, so a lasting test failure fails the workflow daily until it's fixed.
+- A failed `dbt build` is retried on every later run until each mart is newer than the newest snapshot, so a lasting test failure fails the workflow daily until it's fixed. Each failed scheduled or manual run comments on the one open `pipeline-failure` issue (or opens it), with a body from `src/etl/failure_report.py`; the next passing run closes it. A singular test's leading `--` comment becomes the issue's "What it means" line, so write it as what a failure means.
 - GitHub turns off a scheduled workflow after 60 days with no commits to the repo.
 - GitHub starts scheduled runs late, by up to 8 hours in November 2026 (a 10:00 PHT cron ran at 17:00–18:30 PHT), and it can drop them at peak load. The cron (01:37 PHT) sits off the hour to dodge the busiest slot.
 - Staging reads 2 snapshots × 29 tables (11 retail, about 12 MB a snapshot set; 9 farmgate, about 16 MB with fish; 9 wholesale, about 7.5 MB with fish) from R2 on each build, about 71 MB. Wholesale adds about 66 MB of raw storage a year. Retail alone took about 20 s; the farmgate share is not yet timed on R2.

@@ -15,7 +15,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Never cancel a running pipeline; a failed run is reported by GitHub's failure email.
+  # Never cancel a running pipeline; a failed run opens or updates a `pipeline-failure` issue.
   cancel-in-progress: false
 
 jobs:
@@ -51,6 +51,7 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: read
+      issues: write
     steps:
     - uses: actions/checkout@v7
     - uses: astral-sh/setup-uv@v10.4.0
@@ -75,3 +76,30 @@ jobs:
           dbt/target/run_results.json
         if-no-files-found: ignore
         retention-days: 30
+    # One open `pipeline-failure` issue holds every failure until a run passes; the body
+    # format comes from src/etl/failure_report.py.
+    - name: Report the failure as an issue
+      if: failure()
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        uv run --no-dev python -m src.etl.failure_report "$RUN_URL" > body.md \
+          || echo "Run failed: $RUN_URL (the failure report itself failed; read the run log)." > body.md
+        gh label create pipeline-failure --color B60205 --description "Daily pipeline run failed" --force
+        issue=$(gh issue list --label pipeline-failure --state open --json number --jq '.[0].number // empty')
+        if [ -n "$issue" ]; then
+          gh issue comment "$issue" --body-file body.md
+        else
+          gh issue create --title "Daily pipeline is failing" --label pipeline-failure --body-file body.md
+        fi
+    - name: Close the failure issue
+      if: success()
+      continue-on-error: true  # a passing pipeline stays green if GitHub's API hiccups
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        for issue in $(gh issue list --label pipeline-failure --state open --json number --jq '.[].number'); do
+          gh issue close "$issue" --comment "Fixed: [this run]($RUN_URL) passed."
+        done
