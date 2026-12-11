@@ -57,6 +57,16 @@ def test_no_run_results_means_stopped_before_dbt(tmp_path):
     assert "| Check |" not in body
 
 
+def test_one_failing_row_is_singular(tmp_path):
+    body = render(
+        _results({"unique_id": "test.apip.assert_z", "status": "fail", "failures": 1}),
+        URL,
+        NOW,
+        tests_dir=tmp_path,
+    )
+    assert "| `assert_z` | fail | 1 row |" in body
+
+
 def test_header_time_is_pht(tmp_path):
     body = render(None, URL, NOW, tests_dir=tmp_path)
     assert body.startswith("## Run failed 2026-12-11 01:40 PHT\n")
