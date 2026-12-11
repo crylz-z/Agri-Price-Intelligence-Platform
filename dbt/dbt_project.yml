@@ -55,13 +55,6 @@ seeds:
         staple: varchar
         month: date
         reason: varchar
-    psa_farmgate_spot_checks:
-      +column_types:
-        table_id: varchar
-        geo_code: varchar
-        commodity: varchar
-        month: date
-        price: double
     psa_wholesale_tables:
       +column_types:
         table_id: varchar
@@ -100,9 +93,9 @@ seeds:
         category: varchar
         unit: varchar
         commodity: varchar
-    psa_spot_checks:
+    spot_checks:
       +column_types:
-        geo_code: varchar
+        table_id: varchar
+        geolocation: varchar
         commodity: varchar
         month: date
-        price: double

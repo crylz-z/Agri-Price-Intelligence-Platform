@@ -4,6 +4,7 @@ The detail behind the [README](../README.md). Rules for changing the pipeline ar
 
 - **Ingest** (`src/etl/ingest.py`): one GET per PSA folder lists the 11 retail price tables, the 9 farmgate tables (fish is quarterly), the 9 wholesale tables and the 1 CPI table used, with their `updated` time. A table is downloaded only when R2 doesn't have that release yet, checked with a single HEAD. A day with no new release makes 4 PSA calls and 30 HEADs.
 - **Raw** (`raw/table=<id>/updated=<YYYYMMDDTHHMMSS>.csv`): each table exactly as PSA returned it, never rewritten. PSA revises past months, so keeping every release makes each number traceable to its source.
+- **Spot** (`spot/table=<id>/updated=<YYYYMMDDTHHMMSS>.csv`): a few cells of each release, read from OpenSTAT's JSON API, so a test can check our CSV parsing against PSA (ADR 29).
 - **Model** (`dbt/`, dbt Core + dbt-duckdb):
   - Staging unpivots the month columns of the latest snapshots: `stg_psa__retail_prices`, `stg_psa__farmgate_prices` (months, or quarters for fish), `stg_psa__wholesale_prices`, `stg_psa__cpi` (national, 4 groups).
   - `int_retail_prices` adds PSGC geo codes from a seed; `int_staple_prices` keeps the 28 everyday foods in `staples.csv`.
@@ -12,7 +13,7 @@ The detail behind the [README](../README.md). Rules for changing the pipeline ar
   - `price_changes_yearly`: one row per food, national: the farm and store price in the latest month (fish: quarter) against a year earlier, as percent changes. It adds meat (pork kasim and liempo, whole chicken, beef) against PSA's live-animal price (`seeds/change_only_commodities.csv`), which compares only as a percent change.
   - `growth_since_2018`: one row per food, national: the farm and store price's growth from 2018 to the last 12 months, meat included, with inflation over the same months.
   - `change_only_monthly`: those change-only foods (meat) by month, national, for the meat chart in "Check your food".
-  - dbt tests recompute the farmer's share, the wholesale split, the verdicts, the pass-through and the growth since 2018 by a separate path, and check prices against values fetched from PSA by hand (`psa_spot_checks.csv`, `psa_farmgate_spot_checks.csv`, and wholesale and CPI values inside their tests).
+  - dbt tests recompute the farmer's share, the wholesale split, the verdicts, the pass-through and the growth since 2018 by a separate path, and check prices against OpenSTAT's JSON API for the same release (`assert_spot_checks`, cells in `spot_checks.csv`).
 - **Tests that block publishing**:
   - a table or geolocation is missing, or PSA adds an unknown one
   - duplicate keys

@@ -111,7 +111,7 @@ _Avoid_: asymmetry, stickiness, rockets and feathers
 ## Checks
 
 **Spot check**:
-A price looked up from PSA by hand, outside the pipeline, and stored with its table, geolocation and month (`psa_spot_checks.csv`, `psa_farmgate_spot_checks.csv`); a test fails when the pipeline's price differs.
+A cell listed in `seeds/spot_checks.csv` (table, geolocation, commodity, month). Ingest reads its price from OpenSTAT's JSON API for each release (`spot/`), and `assert_spot_checks` fails when the price parsed from that release's CSV differs.
 _Avoid_: sample test, sanity check
 
 ## Dashboard

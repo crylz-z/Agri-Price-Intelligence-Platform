@@ -57,3 +57,7 @@ models:
       - name: cpi
         data_tests:
           - not_null
+  - name: stg_psa__spot_checks
+    description: >
+      The cells of seeds/spot_checks.csv as OpenSTAT's JSON API gave them, one
+      row per table, release and cell (ADR 29). value is null where PSA has none.
