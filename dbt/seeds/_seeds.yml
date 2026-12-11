@@ -43,11 +43,14 @@ seeds:
               arguments:
                 to: ref('int_retail_prices')
                 field: commodity
-  - name: psa_spot_checks
+  - name: spot_checks
     description: >
-      A few prices fetched from OpenSTAT's JSON API on 2026-11-02, outside the
-      pipeline, so a test can check the model against PSA's own numbers (ADR 11).
-      Query with `"format": "json"`: OpenSTAT's json-stat2 answers 1.0 for every cell.
+      The cells assert_spot_checks checks, retail, farmgate, wholesale and CPI:
+      table, geolocation and commodity as PSA labels them (indent dots dropped,
+      any case), and month (a fish quarter's first). For each release, ingest
+      reads these cells from OpenSTAT's JSON API into spot/ (ADR 29), so the seed
+      holds no prices. Ask with `"format": "json"`: OpenSTAT's json-stat2
+      answers 1.0 for every cell.
   - name: farmgate_commodities
     description: >
       Each staple with a farmgate price: its PSA farmgate table and commodity, and
@@ -130,10 +133,6 @@ seeds:
               arguments:
                 to: ref('farmgate_commodities')
                 field: staple
-  - name: psa_farmgate_spot_checks
-    description: >
-      A few farmgate prices fetched from OpenSTAT's JSON API on 2026-11-07,
-      outside the pipeline (ADR 11). Query with `"format": "json"`.
   - name: suspects
     description: >
       Who the public record blames for a staple's middle's cut: one row per

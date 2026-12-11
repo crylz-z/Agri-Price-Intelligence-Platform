@@ -121,6 +121,7 @@ class Ingested:
     written: list[str]  # snapshot paths written this run
     # Write time of the newest snapshot already stored, from the same HEADs.
     newest_kept: datetime | None
+    tables: list[Table]  # every table PSA listed, at its current release
 
 
 def make_session() -> requests.Session:
@@ -195,4 +196,4 @@ def run(
         fs.pipe_file(path, download(session, table))
         logger.info("Wrote snapshot.", path=path)
         written.append(path)
-    return Ingested(written, max(kept, default=None))
+    return Ingested(written, max(kept, default=None), tables)
