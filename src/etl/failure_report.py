@@ -27,7 +27,8 @@ def _name(unique_id: str) -> str:
 
 def _detail(result: dict[str, Any]) -> str:
     if result["status"] == "fail":
-        return f"{result['failures']} rows"
+        n = result["failures"]
+        return f"{n} row" if n == 1 else f"{n} rows"
     first = (result.get("message") or "").strip().splitlines()[:1]
     text = first[0] if first else ""
     return text[:MAX_DETAIL].replace("|", "\\|")
